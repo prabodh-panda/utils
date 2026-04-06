@@ -11,6 +11,7 @@ set -uo pipefail
 
 DRY_RUN=0
 PARENT_DIR="$HOME/dev/neeto-products"
+EXCLUDES=()
 
 show_help() {
     cat <<EOF
@@ -25,14 +26,16 @@ For each project directly under PARENT_DIR, removes:
   .cache/           Build caches (webpack, vite, etc.)
 
 Options:
-  -n, --dry-run   Show what would be removed without deleting
-  -h, --help      Show this message
+  -e, --exclude DIR   Exclude a project directory (can be repeated)
+  -n, --dry-run       Show what would be removed without deleting
+  -h, --help          Show this message
 
 Examples:
   $(basename "$0")                         # clean default ($PARENT_DIR)
   $(basename "$0") --dry-run               # preview what would be freed
   $(basename "$0") ~/dev/my-other-stuff    # clean a different directory
   $(basename "$0") -n ~/dev                # preview for a different dir
+  $(basename "$0") -e project-a -e project-b  # skip specific projects
 
 PARENT_DIR defaults to: $PARENT_DIR
 EOF
@@ -40,6 +43,7 @@ EOF
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        -e|--exclude) EXCLUDES+=("$2"); shift 2 ;;
         -n|--dry-run) DRY_RUN=1; shift ;;
         -h|--help) show_help; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; show_help >&2; exit 1 ;;
@@ -66,6 +70,12 @@ for project in "$PARENT_DIR"/*/; do
     [[ -d "$project" ]] || continue
     project="${project%/}"
     project_name=$(basename "$project")
+
+    # Skip excluded directories
+    for exc in "${EXCLUDES[@]+"${EXCLUDES[@]}"}"; do
+        [[ "$project_name" == "$exc" ]] && continue 2
+    done
+
     project_kb=0
     targets=""
 
