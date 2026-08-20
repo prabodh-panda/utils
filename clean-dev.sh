@@ -10,7 +10,7 @@
 set -uo pipefail
 
 DRY_RUN=0
-PARENT_DIR="$HOME/dev/neeto-products"
+PARENT_DIR="$HOME/dev/neetozone"
 EXCLUDES=()
 
 show_help() {
